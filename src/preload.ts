@@ -50,6 +50,14 @@ export interface GenceDesktopBridge {
       },
     ) => Promise<Uint8Array>;
   };
+
+  // --- App nho ERP goi may chu (co tu 1.1.5; ban cu khong co) ---
+  /**
+   * ERP dang ky ham xu ly yeu cau cua app (vd Cong cu > Lay ma Wi-Fi cham cong can doc / them danh muc Wi-Fi): app
+   * khong giu token nen nho trang ERP goi bang phien dang nhap cua web. Tra ve ham huy dang ky.
+   * `loai`: "wifi-ds" (khong du lieu) | "wifi-them" (du lieu: { bssid, ten? }[]).
+   */
+  datXuLyErp: (xuLy: (loai: string, duLieu: unknown) => Promise<unknown>) => () => void;
 }
 
 type KetQua<T> = { ok: true; data: T } | { ok: false; loi: string };
@@ -83,7 +91,28 @@ const bridge: GenceDesktopBridge = {
     chungThu: async () => moGoi(await ipcRenderer.invoke("gence:kyso-chung-thu")),
     kyPdf: async (pdf, tuyChon) => moGoi(await ipcRenderer.invoke("gence:kyso-ky-pdf", pdf, tuyChon)),
   },
+  datXuLyErp: (xuLy) => {
+    xuLyErp = xuLy;
+    return () => {
+      if (xuLyErp === xuLy) xuLyErp = null;
+    };
+  },
 };
+
+// Yeu cau cua app gui sang tab ERP (src/wifi.ts `hoiErp`). Chua co ham xu ly (trang dang nhap, ERP ban cu) -> tra ngay
+// erp_chua_ho_tro de app bao "dang nhap / tai lai ERP" thay vi cho het gio.
+let xuLyErp: ((loai: string, duLieu: unknown) => Promise<unknown>) | null = null;
+ipcRenderer.on("gence:hoi-erp", async (_e, yc: { id: number; loai: string; du_lieu?: unknown }) => {
+  if (!xuLyErp) {
+    ipcRenderer.send("gence:tra-erp", { id: yc.id, ok: false, ma: "erp_chua_ho_tro" });
+    return;
+  }
+  try {
+    ipcRenderer.send("gence:tra-erp", { id: yc.id, ok: true, data: await xuLyErp(yc.loai, yc.du_lieu) });
+  } catch (err) {
+    ipcRenderer.send("gence:tra-erp", { id: yc.id, ok: false, ma: "loi", loi: err instanceof Error ? err.message : String(err) });
+  }
+});
 
 contextBridge.exposeInMainWorld("genceDesktop", bridge);
 // erpgence chay trong WebContentsView ben duoi title bar -> khong can chen dai keo nua

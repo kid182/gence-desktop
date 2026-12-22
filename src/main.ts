@@ -42,6 +42,7 @@ import {
   consumeRelaunchHidden,
 } from "./updater";
 import { chungThu, kyPdf, type TuyChonKy } from "./kyso";
+import { initWifi } from "./wifi";
 import { initTabs, layoutTabs, activeTab, allTabs, newTab, saveTabsBeforeQuit, disposeTabs, layHatGiong } from "./tabs";
 
 let mainWindow: BrowserWindow | null = null;
@@ -470,6 +471,7 @@ if (!gotLock) {
     Menu.setApplicationMenu(null);
     ensureDefaultAutoStart();
     initToolbar();
+    initWifi();
     createWindow();
     createTray();
     setupAutoUpdate({

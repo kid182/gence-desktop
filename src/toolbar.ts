@@ -11,6 +11,7 @@ import * as path from "path";
 import { APP_URL, TITLEBAR_HEIGHT } from "./config";
 import { getSettings, setSetting } from "./settings";
 import { initDownloads, listDownloads, downloadAction, DownloadEntry } from "./downloads";
+import { moCongCuWifi } from "./wifi";
 import { pendingVersion, installUpdate } from "./updater";
 import {
   activeTab,
@@ -181,6 +182,11 @@ function popupMenu(pos?: { x?: number; y?: number }): void {
   const hint = (accelerator: string) => ({ accelerator, registerAccelerator: false });
   const menu = Menu.buildFromTemplate([
     { label: "Nhân bản tab", ...hint("CmdOrCtrl+T"), click: () => void duplicateActive() },
+    { type: "separator" },
+    {
+      label: "Công cụ",
+      submenu: [{ label: "Lấy mã Wi-Fi chấm công", click: () => moCongCuWifi(win, () => page()) }],
+    },
     { type: "separator" },
     { label: "Tìm trong trang", ...hint("CmdOrCtrl+F"), click: openFind },
     { label: "In trang", ...hint("CmdOrCtrl+P"), click: () => wc.print() },
